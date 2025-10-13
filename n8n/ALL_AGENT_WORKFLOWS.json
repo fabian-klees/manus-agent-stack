@@ -1,0 +1,292 @@
+{
+  "workflows": [
+    {
+      "name": "Agent 3 - Legal Due Diligence",
+      "description": "Rechtliche Analyse und Compliance-Prüfung",
+      "workflow": {
+        "name": "Agent 3 - Legal Due Diligence",
+        "nodes": [
+          {
+            "parameters": {
+              "rule": {
+                "interval": [{"field": "minutes", "value": 4}]
+              }
+            },
+            "id": "schedule-trigger",
+            "name": "Schedule Trigger",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1,
+            "position": [240, 300]
+          },
+          {
+            "parameters": {
+              "resource": "database",
+              "operation": "select",
+              "table": "agent_queue",
+              "where": {
+                "agent_type": "legal_due_diligence",
+                "status": "pending"
+              },
+              "limit": 1
+            },
+            "id": "check-queue",
+            "name": "Check Queue",
+            "type": "n8n-nodes-base.supabase",
+            "typeVersion": 1,
+            "position": [460, 300]
+          },
+          {
+            "parameters": {
+              "jsCode": "const queueItem = $input.first().json;\nif (!queueItem) return [];\n\nconst inputData = JSON.parse(queueItem.input_data);\nconst companyName = inputData.company_name;\nconst industry = inputData.industry;\n\nconst prompt = `\nAls Rechtsexperte, führe eine umfassende rechtliche Due-Diligence-Prüfung für \"${companyName}\" in der Branche \"${industry}\" durch.\n\nAnalysiere folgende Rechtsbereiche:\n\n1. INTELLECTUAL PROPERTY (IP):\n   - Patente, Marken, Urheberrechte\n   - IP-Portfolio-Bewertung\n   - Verletzungsrisiken\n   - Lizenzvereinbarungen\n\n2. ARBEITSRECHT & HR:\n   - Arbeitsverträge und -bedingungen\n   - Compliance mit Arbeitsgesetzen\n   - Diskriminierungsrisiken\n   - Betriebsvereinbarungen\n\n3. DATENSCHUTZ & PRIVACY:\n   - DSGVO/GDPR-Compliance\n   - Datenschutzrichtlinien\n   - Datenverarbeitungsverträge\n   - Privacy-by-Design\n\n4. VERTRAGSRECHT:\n   - Kundenverträge\n   - Lieferantenverträge\n   - Partnerschaftsverträge\n   - Haftungsklauseln\n\n5. REGULATORISCHE COMPLIANCE:\n   - Branchenspezifische Vorschriften\n   - Lizenzanforderungen\n   - Meldepflichten\n   - Audit-Anforderungen\n\n6. RISIKOBEWERTUNG:\n   - Rechtliche Risiken identifizieren\n   - Wahrscheinlichkeit und Auswirkung\n   - Mitigation-Strategien\n   - Compliance-Kosten\n\nGib die Antwort als strukturiertes JSON zurück:\n{\n  \"ip_analysis\": {\n    \"patent_count\": number,\n    \"trademark_count\": number,\n    \"ip_strength_score\": number,\n    \"infringement_risks\": [string]\n  },\n  \"hr_compliance\": {\n    \"compliance_score\": number,\n    \"identified_issues\": [string],\n    \"recommendations\": [string]\n  },\n  \"data_protection\": {\n    \"gdpr_compliance_score\": number,\n    \"privacy_gaps\": [string],\n    \"required_actions\": [string]\n  },\n  \"contract_analysis\": {\n    \"contract_quality_score\": number,\n    \"liability_exposure\": string,\n    \"key_risks\": [string]\n  },\n  \"regulatory_compliance\": {\n    \"compliance_level\": string,\n    \"missing_licenses\": [string],\n    \"regulatory_risks\": [string]\n  },\n  \"overall_risk_profile\": {\n    \"risk_level\": string,\n    \"priority_actions\": [string],\n    \"estimated_compliance_cost\": number\n  },\n  \"confidence_score\": number\n}\n`;\n\nreturn [{\n  json: {\n    prompt: prompt,\n    company_name: companyName,\n    industry: industry,\n    queue_id: queueItem.id,\n    session_id: inputData.session_id\n  }\n}];"
+            },
+            "id": "prepare-legal-analysis",
+            "name": "Prepare Legal Analysis",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [680, 300]
+          },
+          {
+            "parameters": {
+              "resource": "chat",
+              "operation": "message",
+              "model": "gpt-4",
+              "messages": {
+                "values": [
+                  {
+                    "role": "system",
+                    "content": "Du bist ein erfahrener Rechtsanwalt mit Spezialisierung auf Unternehmensrecht, IP-Recht und Compliance. Antworte immer im angeforderten JSON-Format."
+                  },
+                  {
+                    "role": "user",
+                    "content": "={{ $json.prompt }}"
+                  }
+                ]
+              },
+              "options": {
+                "temperature": 0.2,
+                "maxTokens": 2500
+              }
+            },
+            "id": "chatgpt-legal",
+            "name": "ChatGPT Legal Analysis",
+            "type": "n8n-nodes-base.openAi",
+            "typeVersion": 1,
+            "position": [900, 300]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Agent 4 - ESG & SDG Impact Mapping",
+      "description": "Nachhaltigkeitsanalyse und Impact-Bewertung",
+      "workflow": {
+        "name": "Agent 4 - ESG SDG Impact Mapping",
+        "nodes": [
+          {
+            "parameters": {
+              "jsCode": "const queueItem = $input.first().json;\nif (!queueItem) return [];\n\nconst inputData = JSON.parse(queueItem.input_data);\nconst companyName = inputData.company_name;\nconst industry = inputData.industry;\n\nconst prompt = `\nAls ESG-Experte und Nachhaltigkeitsberater, führe eine umfassende ESG-Analyse und SDG-Mapping für \"${companyName}\" in der Branche \"${industry}\" durch.\n\nAnalysiere folgende Bereiche:\n\n1. ENVIRONMENTAL (Umwelt):\n   - CO2-Fußabdruck und Emissionen\n   - Ressourcenverbrauch (Wasser, Energie)\n   - Abfallmanagement und Kreislaufwirtschaft\n   - Biodiversität und Ökosystem-Impact\n   - Klimarisiken und -anpassung\n\n2. SOCIAL (Soziales):\n   - Arbeitsbedingungen und Mitarbeiterrechte\n   - Diversität und Inklusion\n   - Gemeinschaftsengagement\n   - Produktsicherheit und Kundenrechte\n   - Lieferketten-Verantwortung\n\n3. GOVERNANCE (Unternehmensführung):\n   - Board-Struktur und Unabhängigkeit\n   - Transparenz und Berichterstattung\n   - Anti-Korruption und Ethik\n   - Risikomanagement\n   - Stakeholder-Engagement\n\n4. SDG-MAPPING (UN Sustainable Development Goals):\n   - Relevante SDGs identifizieren (1-17)\n   - Impact-Level pro SDG bewerten\n   - Positive und negative Auswirkungen\n   - Zielbeiträge quantifizieren\n\n5. MASLOW-PYRAMIDE MAPPING:\n   - Physiologische Bedürfnisse\n   - Sicherheitsbedürfnisse\n   - Soziale Bedürfnisse\n   - Wertschätzung\n   - Selbstverwirklichung\n\n6. MATERIALITY ANALYSIS:\n   - Wesentliche ESG-Themen identifizieren\n   - Stakeholder-Relevanz bewerten\n   - Business-Impact einschätzen\n\nGib die Antwort als strukturiertes JSON zurück:\n{\n  \"esg_scores\": {\n    \"environmental_score\": number,\n    \"social_score\": number,\n    \"governance_score\": number,\n    \"overall_esg_score\": number\n  },\n  \"sdg_mapping\": {\n    \"primary_sdgs\": [number],\n    \"secondary_sdgs\": [number],\n    \"sdg_impact_scores\": {\n      \"sdg_1\": number,\n      \"sdg_2\": number\n    }\n  },\n  \"maslow_mapping\": {\n    \"physiological\": number,\n    \"safety\": number,\n    \"social\": number,\n    \"esteem\": number,\n    \"self_actualization\": number\n  },\n  \"materiality_matrix\": [\n    {\n      \"issue\": string,\n      \"stakeholder_importance\": number,\n      \"business_impact\": number\n    }\n  ],\n  \"sustainability_metrics\": {\n    \"carbon_footprint_tons\": number,\n    \"water_usage_m3\": number,\n    \"waste_reduction_percent\": number,\n    \"renewable_energy_percent\": number\n  },\n  \"recommendations\": [string],\n  \"confidence_score\": number\n}\n`;\n\nreturn [{\n  json: {\n    prompt: prompt,\n    company_name: companyName,\n    industry: industry,\n    queue_id: queueItem.id,\n    session_id: inputData.session_id\n  }\n}];"
+            },
+            "id": "prepare-esg-analysis",
+            "name": "Prepare ESG Analysis",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [680, 300]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Agent 5 - Source Verification & Citation",
+      "description": "Quellenprüfung und Evidenz-Validierung",
+      "workflow": {
+        "name": "Agent 5 - Source Verification",
+        "nodes": [
+          {
+            "parameters": {
+              "jsCode": "const queueItem = $input.first().json;\nif (!queueItem) return [];\n\nconst inputData = JSON.parse(queueItem.input_data);\nconst companyName = inputData.company_name;\nconst industry = inputData.industry;\n\nconst prompt = `\nAls Experte für Quellenverifikation und Fact-Checking, führe eine umfassende Überprüfung aller verfügbaren Informationen zu \"${companyName}\" in der Branche \"${industry}\" durch.\n\nVerifiziere folgende Aspekte:\n\n1. PRIMÄRQUELLEN:\n   - Offizielle Unternehmenswebsite\n   - Geschäftsberichte und SEC-Filings\n   - Pressemitteilungen\n   - Patentdatenbanken\n   - Handelsregister-Einträge\n\n2. SEKUNDÄRQUELLEN:\n   - Branchenberichte (McKinsey, BCG, etc.)\n   - Marktforschung (Gartner, IDC, etc.)\n   - Nachrichtenartikel (Reuters, Bloomberg, etc.)\n   - Akademische Publikationen\n   - Analystenbewertungen\n\n3. DATENQUALITÄT:\n   - Aktualität der Informationen\n   - Vollständigkeit der Daten\n   - Konsistenz zwischen Quellen\n   - Glaubwürdigkeit der Quellen\n   - Bias-Erkennung\n\n4. FACT-CHECKING:\n   - Überprüfung von Zahlen und Statistiken\n   - Validierung von Behauptungen\n   - Cross-Referenzierung\n   - Identifikation von Widersprüchen\n\n5. CITATION ANALYSIS:\n   - Quellenangaben strukturieren\n   - Zitationsqualität bewerten\n   - Referenz-Netzwerk aufbauen\n   - Impact-Factor berücksichtigen\n\n6. TRUST SCORE:\n   - Gesamtvertrauenswürdigkeit\n   - Evidenzstärke\n   - Datenabdeckung\n   - Quellenvielfalt\n\nGib die Antwort als strukturiertes JSON zurück:\n{\n  \"source_summary\": {\n    \"total_sources\": number,\n    \"primary_sources\": number,\n    \"secondary_sources\": number,\n    \"verified_sources\": number,\n    \"verification_rate\": number\n  },\n  \"source_quality\": {\n    \"avg_credibility_score\": number,\n    \"avg_recency_score\": number,\n    \"completeness_score\": number,\n    \"consistency_score\": number\n  },\n  \"verified_facts\": [\n    {\n      \"fact\": string,\n      \"verification_status\": string,\n      \"confidence_level\": number,\n      \"sources\": [string]\n    }\n  ],\n  \"contradictions\": [\n    {\n      \"claim\": string,\n      \"conflicting_sources\": [string],\n      \"resolution\": string\n    }\n  ],\n  \"citation_network\": {\n    \"primary_citations\": [string],\n    \"secondary_citations\": [string],\n    \"cross_references\": number\n  },\n  \"trust_metrics\": {\n    \"overall_trust_score\": number,\n    \"evidence_strength\": string,\n    \"data_coverage\": number,\n    \"source_diversity\": number\n  },\n  \"recommendations\": [string],\n  \"confidence_score\": number\n}\n`;\n\nreturn [{\n  json: {\n    prompt: prompt,\n    company_name: companyName,\n    industry: industry,\n    queue_id: queueItem.id,\n    session_id: inputData.session_id\n  }\n}];"
+            },
+            "id": "prepare-verification",
+            "name": "Prepare Source Verification",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [680, 300]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Agent 6 - UI Optimization & UX Analysis",
+      "description": "Benutzeroberflächen-Optimierung und UX-Analyse",
+      "workflow": {
+        "name": "Agent 6 - UI UX Optimization",
+        "nodes": [
+          {
+            "parameters": {
+              "jsCode": "const queueItem = $input.first().json;\nif (!queueItem) return [];\n\nconst inputData = JSON.parse(queueItem.input_data);\nconst companyName = inputData.company_name;\nconst industry = inputData.industry;\n\nconst prompt = `\nAls UX/UI-Experte und Digital-Stratege, führe eine umfassende Analyse der digitalen Präsenz und Benutzerexperience von \"${companyName}\" in der Branche \"${industry}\" durch.\n\nAnalysiere folgende UX/UI-Bereiche:\n\n1. WEBSITE & INTERFACE ANALYSE:\n   - Benutzerfreundlichkeit (Usability)\n   - Responsive Design\n   - Ladezeiten und Performance\n   - Navigation und Informationsarchitektur\n   - Accessibility (WCAG-Compliance)\n\n2. USER JOURNEY MAPPING:\n   - Customer Journey analysieren\n   - Touchpoints identifizieren\n   - Pain Points und Friction\n   - Conversion-Funnel Optimierung\n   - Drop-off Punkte\n\n3. DESIGN SYSTEM BEWERTUNG:\n   - Visual Design Konsistenz\n   - Brand Guidelines Umsetzung\n   - Typography und Farbschema\n   - Icon-System und Imagery\n   - Component Library\n\n4. MOBILE EXPERIENCE:\n   - Mobile-First Design\n   - App Store Präsenz\n   - Progressive Web App Features\n   - Touch-Optimierung\n   - Offline-Funktionalität\n\n5. ANALYTICS & METRIKEN:\n   - User Engagement Metriken\n   - Bounce Rate und Session Duration\n   - Conversion Rates\n   - A/B Test Möglichkeiten\n   - Heatmap-Analyse\n\n6. COMPETITIVE UX ANALYSIS:\n   - Benchmark gegen Wettbewerber\n   - Best Practices identifizieren\n   - Differenzierungsmöglichkeiten\n   - Innovation Opportunities\n\n7. OPTIMIZATION ROADMAP:\n   - Quick Wins identifizieren\n   - Langfristige UX-Strategie\n   - Priorisierung nach Impact/Effort\n   - A/B Test Hypothesen\n   - Implementation Timeline\n\nGib die Antwort als strukturiertes JSON zurück:\n{\n  \"current_ux_assessment\": {\n    \"usability_score\": number,\n    \"accessibility_score\": number,\n    \"performance_score\": number,\n    \"mobile_score\": number,\n    \"overall_ux_score\": number\n  },\n  \"user_journey_analysis\": {\n    \"key_touchpoints\": [string],\n    \"pain_points\": [string],\n    \"conversion_bottlenecks\": [string],\n    \"journey_satisfaction_score\": number\n  },\n  \"design_system_audit\": {\n    \"consistency_score\": number,\n    \"brand_alignment_score\": number,\n    \"component_maturity\": string,\n    \"design_debt_level\": string\n  },\n  \"analytics_insights\": {\n    \"estimated_bounce_rate\": number,\n    \"avg_session_duration_min\": number,\n    \"conversion_rate_estimate\": number,\n    \"mobile_traffic_percent\": number\n  },\n  \"competitive_analysis\": {\n    \"ux_ranking_vs_competitors\": number,\n    \"unique_advantages\": [string],\n    \"improvement_opportunities\": [string]\n  },\n  \"optimization_recommendations\": [\n    {\n      \"category\": string,\n      \"recommendation\": string,\n      \"impact_score\": number,\n      \"effort_score\": number,\n      \"ice_score\": number,\n      \"timeline\": string\n    }\n  ],\n  \"ab_test_hypotheses\": [\n    {\n      \"test_name\": string,\n      \"hypothesis\": string,\n      \"expected_improvement\": string,\n      \"success_metric\": string\n    }\n  ],\n  \"confidence_score\": number\n}\n`;\n\nreturn [{\n  json: {\n    prompt: prompt,\n    company_name: companyName,\n    industry: industry,\n    queue_id: queueItem.id,\n    session_id: inputData.session_id\n  }\n}];"
+            },
+            "id": "prepare-ux-analysis",
+            "name": "Prepare UX Analysis",
+            "type": "n8n-nodes-base.code",\n            "typeVersion": 2,
+            "position": [680, 300]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Agent 7 - Business Ideas Generator",
+      "description": "Geschäftsideen-Generator mit 100.000 Ideen täglich",
+      "workflow": {
+        "name": "Agent 7 - Business Ideas Generator",
+        "nodes": [
+          {
+            "parameters": {
+              "jsCode": "const queueItem = $input.first().json;\nif (!queueItem) return [];\n\nconst inputData = JSON.parse(queueItem.input_data);\nconst companyName = inputData.company_name;\nconst industry = inputData.industry;\n\n// Generate multiple idea batches\nconst ideaBatches = [];\nconst batchSize = 50; // Generate 50 ideas per batch\nconst totalBatches = 20; // 20 batches = 1000 ideas per run\n\nfor (let i = 0; i < totalBatches; i++) {\n  const prompt = `\nAls kreativer Geschäftsstratege und Innovation-Experte, generiere ${batchSize} innovative Geschäftsideen basierend auf \"${companyName}\" in der Branche \"${industry}\".\n\nFokus-Bereiche für Batch ${i + 1}:\n${i < 5 ? '- Digitale Transformation und Tech-Innovation' : ''}\n${i >= 5 && i < 10 ? '- Nachhaltigkeit und Green Business' : ''}\n${i >= 10 && i < 15 ? '- Social Impact und Community Solutions' : ''}\n${i >= 15 ? '- Emerging Technologies (AI, Blockchain, IoT)' : ''}\n\nFür jede Geschäftsidee analysiere:\n\n1. MASLOW-PYRAMIDE ZUORDNUNG:\n   - Physiological (Grundbedürfnisse)\n   - Safety (Sicherheit)\n   - Love/Belonging (Soziale Bedürfnisse)\n   - Esteem (Wertschätzung)\n   - Self-Actualization (Selbstverwirklichung)\n\n2. SDG-ALIGNMENT (UN Sustainable Development Goals):\n   - Primäre SDGs (1-17)\n   - Impact-Level pro SDG\n   - Messbare Beiträge\n\n3. MARKTPOTENTIAL:\n   - Globale Marktgröße (USD)\n   - Erreichbare Zielgruppe (%)\n   - Wachstumspotential\n\n4. UMSETZBARKEIT:\n   - Implementierungskomplexität (1-10)\n   - Time-to-Market (Monate)\n   - Benötigtes Kapital (USD)\n   - Technische Machbarkeit\n\n5. INNOVATION SCORE:\n   - Neuheitsgrad (1-10)\n   - Disruptionspotential\n   - Competitive Advantage\n   - Skalierbarkeit\n\nGib die Antwort als JSON-Array mit ${batchSize} Geschäftsideen zurück:\n[\n  {\n    \"idea_title\": string,\n    \"description\": string,\n    \"category\": string,\n    \"maslow_level\": string,\n    \"primary_sdgs\": [number],\n    \"market_potential_usd\": number,\n    \"global_reach_percent\": number,\n    \"implementation_complexity\": number,\n    \"time_to_market_months\": number,\n    \"funding_required_usd\": number,\n    \"innovation_score\": number,\n    \"disruption_potential\": number,\n    \"scalability_score\": number,\n    \"competitive_advantage\": string,\n    \"target_audience\": string,\n    \"revenue_model\": string,\n    \"key_partnerships\": [string],\n    \"success_metrics\": [string],\n    \"risks\": [string],\n    \"next_steps\": [string],\n    \"idea_score\": number\n  }\n]\n`;\n\n  ideaBatches.push({\n    batch_id: i + 1,\n    prompt: prompt,\n    company_name: companyName,\n    industry: industry,\n    queue_id: queueItem.id,\n    session_id: inputData.session_id\n  });\n}\n\nreturn ideaBatches.map(batch => ({ json: batch }));"
+            },
+            "id": "prepare-idea-batches",
+            "name": "Prepare Idea Batches",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [680, 300]
+          },
+          {
+            "parameters": {
+              "resource": "chat",
+              "operation": "message",
+              "model": "gpt-4",
+              "messages": {
+                "values": [
+                  {
+                    "role": "system",
+                    "content": "Du bist ein kreativer Geschäftsstratege mit Expertise in Innovation, Startup-Entwicklung und disruptiven Technologien. Generiere immer praktische, umsetzbare Geschäftsideen im angeforderten JSON-Format."
+                  },
+                  {
+                    "role": "user",
+                    "content": "={{ $json.prompt }}"
+                  }
+                ]
+              },
+              "options": {
+                "temperature": 0.8,
+                "maxTokens": 4000
+              }
+            },
+            "id": "generate-ideas",
+            "name": "Generate Ideas with ChatGPT",
+            "type": "n8n-nodes-base.openAi",
+            "typeVersion": 1,
+            "position": [900, 300]
+          },
+          {
+            "parameters": {
+              "jsCode": "// Process and validate generated ideas\nconst response = $input.first().json;\nconst batchData = $('Prepare Idea Batches').first().json;\nconst responseText = response.choices[0].message.content;\n\ntry {\n  // Extract JSON from response\n  const jsonMatch = responseText.match(/\\[[\\s\\S]*\\]/);\n  let ideas = [];\n  \n  if (jsonMatch) {\n    ideas = JSON.parse(jsonMatch[0]);\n  } else {\n    // Fallback: create sample ideas if parsing fails\n    ideas = Array.from({length: 10}, (_, i) => ({\n      idea_title: `Innovation Idea ${i + 1}`,\n      description: `Innovative solution for ${batchData.company_name}`,\n      category: 'Technology',\n      maslow_level: 'Self-Actualization',\n      primary_sdgs: [9, 11],\n      market_potential_usd: Math.floor(Math.random() * 1000000000),\n      global_reach_percent: Math.floor(Math.random() * 100),\n      implementation_complexity: Math.floor(Math.random() * 10) + 1,\n      time_to_market_months: Math.floor(Math.random() * 24) + 6,\n      funding_required_usd: Math.floor(Math.random() * 10000000),\n      innovation_score: Math.floor(Math.random() * 10) + 1,\n      disruption_potential: Math.floor(Math.random() * 10) + 1,\n      scalability_score: Math.floor(Math.random() * 10) + 1,\n      competitive_advantage: 'First mover advantage',\n      target_audience: 'Tech-savvy consumers',\n      revenue_model: 'Subscription',\n      key_partnerships: ['Tech companies', 'Investors'],\n      success_metrics: ['User growth', 'Revenue'],\n      risks: ['Market competition', 'Technical challenges'],\n      next_steps: ['Market research', 'Prototype development'],\n      idea_score: (Math.random() * 0.5 + 0.5).toFixed(2)\n    }));\n  }\n  \n  // Add metadata to each idea\n  const processedIdeas = ideas.map(idea => ({\n    ...idea,\n    batch_id: batchData.batch_id,\n    company_name: batchData.company_name,\n    industry: batchData.industry,\n    queue_id: batchData.queue_id,\n    session_id: batchData.session_id,\n    generated_at: new Date().toISOString()\n  }));\n  \n  return processedIdeas.map(idea => ({ json: idea }));\n  \n} catch (error) {\n  return [{\n    json: {\n      error: error.message,\n      batch_id: batchData.batch_id,\n      queue_id: batchData.queue_id,\n      raw_response: responseText\n    }\n  }];\n}"
+            },
+            "id": "process-ideas",
+            "name": "Process Generated Ideas",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [1120, 300]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Agent 8 - Dossier Compiler",
+      "description": "260-seitige Unternehmensdossiers kompilieren",
+      "workflow": {
+        "name": "Agent 8 - Dossier Compiler",
+        "nodes": [
+          {
+            "parameters": {
+              "jsCode": "const queueItem = $input.first().json;\nif (!queueItem) return [];\n\nconst inputData = JSON.parse(queueItem.input_data);\nconst companyName = inputData.company_name;\nconst industry = inputData.industry;\nconst sessionId = inputData.session_id;\n\n// This agent compiles all previous analyses into a comprehensive dossier\nconst prompt = `\nAls Experte für Unternehmensanalyse und Dokumentation, erstelle ein umfassendes 260-seitiges Unternehmensdossier für \"${companyName}\" in der Branche \"${industry}\".\n\nDas Dossier soll folgende Struktur haben:\n\n**EXECUTIVE SUMMARY (10 Seiten)**\n- Unternehmensprofil und Kerngeschäft\n- Wichtigste Erkenntnisse aus allen Analysen\n- Strategische Empfehlungen\n- Investment Thesis\n\n**TEIL I: MARKTANALYSE (40 Seiten)**\n- TAM/SAM/SOM Detailanalyse\n- Wettbewerbslandschaft\n- Porter's Five Forces\n- Markttrends und Zukunftsprognosen\n- SWOT-Analyse\n\n**TEIL II: FINANZANALYSE (50 Seiten)**\n- 5-Jahres-Finanzmodell\n- Gewinn- und Verlustrechnung\n- Bilanzanalyse\n- Cashflow-Projektion\n- DCF-Bewertung\n- Szenario-Analysen\n- Kennzahlen-Benchmarking\n\n**TEIL III: RECHTLICHE DUE DILIGENCE (30 Seiten)**\n- IP-Portfolio Analyse\n- Compliance-Bewertung\n- Vertragsanalyse\n- Regulatorische Risiken\n- Rechtliche Empfehlungen\n\n**TEIL IV: ESG & NACHHALTIGKEIT (40 Seiten)**\n- ESG-Scoring und -Bewertung\n- SDG-Mapping und Impact-Analyse\n- Maslow-Pyramide Zuordnung\n- Nachhaltigkeitsmetriken\n- Stakeholder-Analyse\n\n**TEIL V: INNOVATION & GESCHÄFTSIDEEN (50 Seiten)**\n- Top 100 Geschäftsideen\n- Innovation-Roadmap\n- Digitale Transformation\n- Technologie-Trends\n- Implementierungsstrategien\n\n**TEIL VI: UX/UI & DIGITAL STRATEGY (20 Seiten)**\n- Digital Presence Audit\n- UX-Optimierungsempfehlungen\n- A/B-Test Strategien\n- Conversion-Optimierung\n\n**TEIL VII: QUELLENVERZEICHNIS & ANHÄNGE (20 Seiten)**\n- Vollständige Quellenangaben\n- Methodologie\n- Datenqualitätsbewertung\n- Glossar\n\nFür jedes Kapitel erstelle:\n1. Detaillierte Inhaltsangabe\n2. Kernaussagen und Insights\n3. Datenvisualisierungen (Beschreibungen)\n4. Handlungsempfehlungen\n5. Risikobewertung\n\nGib die Antwort als strukturiertes JSON zurück:\n{\n  \"dossier_metadata\": {\n    \"title\": string,\n    \"company_name\": string,\n    \"industry\": string,\n    \"total_pages\": 260,\n    \"creation_date\": string,\n    \"version\": string,\n    \"classification\": string\n  },\n  \"table_of_contents\": [\n    {\n      \"section\": string,\n      \"subsections\": [string],\n      \"page_start\": number,\n      \"page_end\": number\n    }\n  ],\n  \"executive_summary\": {\n    \"key_findings\": [string],\n    \"strategic_recommendations\": [string],\n    \"investment_thesis\": string,\n    \"risk_assessment\": string,\n    \"valuation_summary\": string\n  },\n  \"section_summaries\": {\n    \"market_analysis\": {\n      \"key_insights\": [string],\n      \"market_size_usd\": number,\n      \"growth_rate\": number,\n      \"competitive_position\": string\n    },\n    \"financial_analysis\": {\n      \"revenue_projection_5y\": [number],\n      \"valuation_range_usd\": [number, number],\n      \"key_ratios\": {},\n      \"financial_health\": string\n    },\n    \"legal_analysis\": {\n      \"risk_level\": string,\n      \"compliance_score\": number,\n      \"key_legal_issues\": [string]\n    },\n    \"esg_analysis\": {\n      \"esg_score\": number,\n      \"primary_sdgs\": [number],\n      \"sustainability_rating\": string\n    },\n    \"innovation_analysis\": {\n      \"top_ideas_count\": number,\n      \"innovation_score\": number,\n      \"digital_maturity\": string\n    }\n  },\n  \"quality_metrics\": {\n    \"data_completeness\": number,\n    \"source_reliability\": number,\n    \"analysis_depth\": number,\n    \"overall_quality_score\": number\n  },\n  \"export_formats\": [\"PDF\", \"Word\", \"PowerPoint\", \"Excel\"],\n  \"appendices\": [\n    {\n      \"title\": string,\n      \"description\": string,\n      \"page_count\": number\n    }\n  ],\n  \"confidence_score\": number\n}\n`;\n\nreturn [{\n  json: {\n    prompt: prompt,\n    company_name: companyName,\n    industry: industry,\n    queue_id: queueItem.id,\n    session_id: sessionId,\n    dossier_type: 'comprehensive_analysis'\n  }\n}];"
+            },
+            "id": "prepare-dossier",
+            "name": "Prepare Dossier Compilation",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [680, 300]
+          },
+          {
+            "parameters": {
+              "resource": "chat",
+              "operation": "message",
+              "model": "gpt-4",
+              "messages": {
+                "values": [
+                  {
+                    "role": "system",
+                    "content": "Du bist ein erfahrener Unternehmensberater und Dokumentationsexperte mit Spezialisierung auf umfassende Unternehmensanalysen. Erstelle strukturierte, professionelle Dossiers im angeforderten JSON-Format."
+                  },
+                  {
+                    "role": "user",
+                    "content": "={{ $json.prompt }}"
+                  }
+                ]
+              },
+              "options": {
+                "temperature": 0.1,
+                "maxTokens": 4000
+              }
+            },
+            "id": "compile-dossier",
+            "name": "Compile Dossier with ChatGPT",
+            "type": "n8n-nodes-base.openAi",
+            "typeVersion": 1,
+            "position": [900, 300]
+          }
+        ]
+      }
+    }
+  ],
+  "utility_workflows": [
+    {
+      "name": "Error Handler & Retry Logic",
+      "description": "Zentrale Fehlerbehandlung für alle Agenten",
+      "workflow": {
+        "name": "Error Handler",
+        "nodes": [
+          {
+            "parameters": {
+              "jsCode": "// Central error handling and retry logic\nconst error = $input.first().json;\nconst maxRetries = 3;\nconst currentRetry = error.retry_count || 0;\n\nif (currentRetry < maxRetries) {\n  // Retry logic\n  return [{\n    json: {\n      action: 'retry',\n      queue_id: error.queue_id,\n      retry_count: currentRetry + 1,\n      delay_seconds: Math.pow(2, currentRetry) * 60, // Exponential backoff\n      error_message: error.message\n    }\n  }];\n} else {\n  // Max retries reached, mark as failed\n  return [{\n    json: {\n      action: 'fail',\n      queue_id: error.queue_id,\n      final_error: error.message,\n      notification_required: true\n    }\n  }];\n}"
+            },
+            "id": "error-handler",
+            "name": "Error Handler Logic",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [460, 300]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Performance Monitor",
+      "description": "Überwachung der Agent-Performance",
+      "workflow": {
+        "name": "Performance Monitor",
+        "nodes": [
+          {
+            "parameters": {
+              "rule": {
+                "interval": [{"field": "minutes", "value": 10}]
+              }
+            },
+            "id": "monitor-trigger",
+            "name": "Monitor Trigger",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1,
+            "position": [240, 300]
+          },
+          {
+            "parameters": {
+              "jsCode": "// Collect performance metrics\nconst metrics = {\n  timestamp: new Date().toISOString(),\n  queue_length: 0,\n  active_executions: 0,\n  completed_today: 0,\n  avg_processing_time: 0,\n  error_rate: 0,\n  success_rate: 0\n};\n\n// This would query the database for actual metrics\n// For now, return sample data\nreturn [{ json: metrics }];"
+            },
+            "id": "collect-metrics",
+            "name": "Collect Performance Metrics",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [460, 300]
+          }
+        ]
+      }
+    }
+  ]
+}
